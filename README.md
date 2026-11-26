@@ -1,138 +1,476 @@
-# NiftyOracle v2 — High-Accuracy NIFTY 50 AI Predictor
-## TCN + BiLSTM + FinBERT Ensemble | ~87-90% Trend Accuracy
+# StockSense 📈
+### AI-Powered Stock Forecasting & Market Analytics
+
+StockSense is an end-to-end AI-powered stock forecasting and analytics platform that brings together historical market data, technical analysis, financial sentiment, model-based predictions, and evaluation metrics in an interactive dashboard.
+
+Built as a hands-on machine-learning project, StockSense explores how multiple data signals and prediction approaches can be combined to analyse Indian equities across different forecast horizons. The application includes a Flask backend, machine-learning pipeline, prediction and evaluation services, and a browser-based dashboard.
+
+> **Important:** StockSense is an educational and research project. Predictions are experimental and are not financial advice or investment recommendations.
 
 ---
 
-## Architecture
+## 📸 Dashboard Preview
 
+> Screenshots will be added to the `Screenshots/` directory. Replace the placeholders below with the final image filenames when ready.
+
+### Dashboard
+<!-- Replace with: ![StockSense Dashboard](Screenshots/dashboard.png) -->
+*Main dashboard overview*
+
+### Stock Selection
+<!-- Replace with: ![Stock Selection](Screenshots/stock-selection.png) -->
+*Company selection and market overview*
+
+### Prediction Results
+<!-- Replace with: ![Prediction Results](Screenshots/predictions.png) -->
+*Multi-horizon prediction output*
+
+### Historical Charts
+<!-- Replace with: ![Historical Charts](Screenshots/charts.png) -->
+*Historical price and trend visualizations*
+
+### Sentiment Analysis
+<!-- Replace with: ![Sentiment Analysis](Screenshots/sentiment.png) -->
+*Financial sentiment information*
+
+### Model Evaluation
+<!-- Replace with: ![Model Evaluation](Screenshots/evaluation.png) -->
+*Historical evaluation metrics*
+
+---
+
+## 🚀 Project Overview
+
+StockSense is designed around a complete workflow:
+
+1. Retrieve market data and historical prices.
+2. Prepare data and generate model inputs.
+3. Run the prediction pipeline.
+4. Produce forecasts for multiple horizons.
+5. Evaluate historical predictions using classification and regression metrics.
+6. Present market data, forecasts, charts, and evaluation information through the dashboard.
+
+The project brings together data engineering, machine learning, API development, evaluation, and frontend visualization in one application.
+
+---
+
+## ✨ Key Features
+
+- **Multi-horizon forecasting:** Prediction views for 1-day, 5-day, 10-day, and 30-day horizons.
+- **Market-data integration:** Historical and real-time price information through the data services.
+- **Machine-learning pipeline:** Dedicated ML modules for data preparation, model development, training, evaluation, and orchestration.
+- **Financial sentiment signals:** BERT-based sentiment module for incorporating news-related sentiment into the project pipeline.
+- **Prediction services:** Separate prediction and inference components to support the API and application flow.
+- **Model evaluation:** Accuracy, weighted F1-score, MAPE, and confusion-matrix-based evaluation.
+- **Caching:** Company-specific cache files to avoid repeatedly performing work when cached results are available.
+- **Interactive dashboard:** Frontend for selecting companies and viewing market information, forecasts, charts, and metrics.
+- **REST API:** Flask endpoints connect the frontend to the backend services.
+
+---
+
+## 🧠 System Architecture
+
+```text
+                   ┌──────────────────────────────┐
+                   │       StockSense UI         │
+                   │      frontend/index.html    │
+                   └──────────────┬──────────────┘
+                                  │ HTTP
+                                  ▼
+                   ┌──────────────────────────────┐
+                   │        Flask API            │
+                   │          app.py             │
+                   └──────────────┬──────────────┘
+                                  │
+                ┌─────────────────┼─────────────────┐
+                ▼                 ▼                 ▼
+        ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+        │ Prediction   │  │ Data Service │  │ Evaluation   │
+        │ API / Logic │  │              │  │ Service      │
+        └──────┬───────┘  └──────┬───────┘  └──────┬───────┘
+               │                 │                 │
+               ▼                 ▼                 ▼
+        ┌────────────────────────────────────────────────┐
+        │              ML / Data Pipeline               │
+        │ Data preparation • Features • Models • Training│
+        │ Evaluation • Orchestration • Sentiment         │
+        └──────────────────────────┬─────────────────────┘
+                                   │
+                                   ▼
+                      ┌────────────────────────┐
+                      │ Market Data & Signals │
+                      │ Historical / Live Data│
+                      │ Technical Features    │
+                      │ Financial Sentiment   │
+                      └────────────────────────┘
 ```
-Real-Time NSE Price (Yahoo Finance)
-        +
-45+ Technical Indicators (5yr history)
-        +
-FinBERT Sentiment (6-dim vector from 50+ headlines)
-        ↓
-┌─────────────────────────────────────────┐
-│  TCN Block (dilated causal convolutions) │  ← short-range patterns
-│  ↓                                       │
-│  4-Layer BiLSTM (256 hidden, 512 bidir)  │  ← long-range temporal
-│  ↓                                       │
-│  8-Head Self-Attention                   │  ← which timesteps matter
-│  ↓                                       │
-│  Fusion Layer (LSTM ctx + FinBERT sent)  │  ← combine all signals
-│  ↓                                       │
-│  Per-Horizon Output Heads (1d/5d/10d/30d)│  ← independent specialisation
-└─────────────────────────────────────────┘
-        ↓
-Price (Huber regression) + Trend (Focal Loss classification)
+
+*Architecture diagram is a high-level representation of the actual repository components.*
+
+---
+
+## 🔄 Prediction Workflow
+
+```text
+Market Data Retrieval
+        │
+        ▼
+Data Preparation & Feature Engineering
+        │
+        ▼
+Model Pipeline
+        │
+        ├── Model / Training Components
+        ├── Sentiment Component
+        ├── Prediction Components
+        └── Ensemble / Stacking Components
+        │
+        ▼
+Prediction Generation
+        │
+        ├── 1 Day
+        ├── 5 Days
+        ├── 10 Days
+        └── 30 Days
+        │
+        ▼
+Historical Evaluation
+        │
+        ├── Accuracy
+        ├── Weighted F1
+        ├── MAPE
+        └── Confusion Matrix
+        │
+        ▼
+Dashboard Visualization
 ```
 
 ---
 
-## Accuracy Improvements over v1
+## 🧩 Technical Components
 
-| Factor                | v1            | v2                         |
-|-----------------------|---------------|----------------------------|
-| Training data         | 2 years       | **5 years**                |
-| Features              | 20            | **45+**                    |
-| Sentiment dims        | 1 scalar      | **6-dim vector**           |
-| Architecture          | BiLSTM only   | **TCN + BiLSTM + Attention**|
-| Loss function         | MSE + CE      | **Huber + Focal Loss**     |
-| Training strategy     | Single model  | **5-fold ensemble**        |
-| Scheduler             | CosineAnnealing| **OneCycleLR**            |
-| Scaler                | MinMaxScaler  | **RobustScaler**           |
-| Data split            | Random split  | **Walk-forward (no leakage)**|
-| Augmentation          | None          | **Gaussian noise**         |
-| Class imbalance       | Unhandled     | **Focal loss + label smoothing**|
+The codebase is organized into separate components for API handling, machine-learning workflows, prediction, inference, data services, evaluation, and application configuration.
+
+### Backend API
+The Flask backend provides the application interface and routes requests to the relevant data, prediction, and evaluation components.
+
+### Machine-Learning Pipeline
+The `backend/ml/` modules contain the project's machine-learning workflow, including data pipeline, sentiment processing, model, training, evaluation, and orchestration components.
+
+### Prediction & Inference
+Prediction-related modules are separated from the training pipeline to support inference and application-level prediction requests.
+
+### Ensemble / Stacking
+The repository includes a stacking-related component (`gb_stacker.py`) used as part of the prediction development workflow.
+
+### Evaluation
+The evaluation service provides historical performance measurements for supported prediction horizons. Results should be interpreted in the context of the selected stock and evaluation period.
+
+### Frontend
+The frontend is a browser-based dashboard implemented in `frontend/index.html` and communicates with the backend API.
 
 ---
 
-## Quick Start
+## 📊 Model Evaluation
 
-### 1. Install
+StockSense exposes historical evaluation metrics to make model performance visible rather than relying only on prediction outputs.
+
+The following evaluation results were verified for **RELIANCE** from the project's evaluation endpoint:
+
+| Forecast Horizon | Accuracy | Weighted F1 | MAPE |
+|---|---:|---:|---:|
+| 1 Day | 22.46% | 10.04% | 1.03% |
+| 5 Days | 37.72% | 32.33% | 2.36% |
+| 10 Days | 41.02% | 36.68% | 3.53% |
+| 30 Days | 49.40% | **46.60%** | 6.73% |
+
+### Metrics
+
+- **Accuracy:** Percentage of directional classifications that matched the actual class.
+- **Weighted F1-score:** F1-score weighted by class support, useful when classes are not evenly distributed.
+- **MAPE:** Mean absolute percentage error for price predictions, expressed as a percentage.
+- **Confusion matrix:** Shows the distribution of actual versus predicted classes.
+
+### Interpreting the Results
+
+These figures are historical evaluation results for RELIANCE only. They are not a guarantee of future performance and should not be generalized to all supported companies.
+
+The results also demonstrate why model evaluation matters: prediction accuracy and regression error can vary by forecast horizon, and class distribution can influence classification metrics.
+
+---
+
+## 🛠️ Technology Stack
+
+| Area | Technologies |
+|---|---|
+| Programming Language | Python |
+| Backend | Flask |
+| Data Processing | Pandas, NumPy |
+| Machine Learning | Scikit-learn, PyTorch |
+| Sentiment Analysis | BERT-based sentiment component |
+| Market Data | Yahoo Finance integration |
+| Frontend | HTML, CSS, JavaScript |
+| API | REST |
+| Development | Git, Python virtual environment |
+
+*The exact libraries and versions are listed in `backend/requirements.txt`.*
+
+---
+
+## 📁 Repository Structure
+
+```text
+StockSense/
+│
+├── backend/
+│   │
+│   ├── api/
+│   │   ├── __init__.py
+│   │   └── predict.py
+│   │
+│   ├── cache/
+│   │   └── [company cache files]
+│   │
+│   ├── logs/
+│   │
+│   ├── ml/
+│   │   ├── __init__.py
+│   │   ├── bert_sentiment.py
+│   │   ├── data_pipeline.py
+│   │   ├── data_pipeline_backup.py
+│   │   ├── evaluator.py
+│   │   ├── model.py
+│   │   ├── orchestrator.py
+│   │   └── trainer.py
+│   │
+│   ├── models/
+│   │   └── [saved model artifacts]
+│   │
+│   ├── reports/
+│   │   └── [evaluation reports]
+│   │
+│   ├── services/
+│   │   └── services/
+│   │       ├── __init__.py
+│   │       ├── data_service.py
+│   │       ├── evaluation.py
+│   │       └── inference.py
+│   │
+│   ├── app.py
+│   ├── config.py
+│   ├── gb_stacker.py
+│   ├── main.py
+│   ├── predictor.py
+│   ├── preflight.py
+│   ├── requirements.txt
+│   └── test_pipeline.py
+│
+├── frontend/
+│   └── index.html
+│
+├── Screenshots/
+│   └── [dashboard screenshots]
+│
+├── .gitignore
+└── README.md
+```
+
+*This structure is based on the repository structure shown during development. Generated cache files, model artifacts, reports, and local environment files may vary.*
+
+---
+
+## 📈 Forecast Horizons
+
+StockSense presents forecasts across multiple time horizons:
+
+| Horizon | Intended View |
+|---|---|
+| 1D | Short-term movement |
+| 5D | Near-term trend |
+| 10D | Intermediate short-term trend |
+| 30D | Longer forecast horizon |
+
+The horizons are intended to provide different perspectives on predicted market movement. Longer horizons naturally involve greater uncertainty.
+
+---
+
+## 🔌 API
+
+The backend exposes API endpoints for stock information, market data, historical prices, predictions, and evaluation.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Backend health check |
+| `GET` | `/api/stocks` | Retrieve supported stocks |
+| `GET` | `/api/realtime` | Retrieve real-time market information |
+| `GET` | `/api/history` | Retrieve historical market data |
+| `GET` | `/api/evaluate` | Retrieve historical evaluation metrics |
+| `POST` | `/api/predict` | Generate prediction output |
+
+### Example Requests
+
+**Real-time market information**
+
+```http
+GET /api/realtime?company=RELIANCE
+```
+
+**Historical data**
+
+```http
+GET /api/history?company=RELIANCE
+```
+
+**Evaluation metrics**
+
+```http
+GET /api/evaluate?company=RELIANCE
+```
+
+**Prediction**
+
+```http
+POST /api/predict
+Content-Type: application/json
+```
+
+```json
+{
+  "company": "RELIANCE"
+}
+```
+
+*Response details can vary depending on data availability, model artifacts, and the selected company.*
+
+---
+
+## ⚙️ Setup & Installation
+
+### Requirements
+
+- Python 3.10 or a compatible version
+- pip
+- Git
+- Internet connection for market/news data services
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/RishiParmani/StockSense.git
+cd StockSense
+```
+
+### 2. Create a Virtual Environment
+
 ```bash
 cd backend
+python -m venv venv
+```
+
+**Windows**
+
+```bash
+venv\Scripts\activate
+```
+
+**macOS / Linux**
+
+```bash
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
 pip install -r requirements.txt
 ```
 
-### 2. Train a model (first time)
-```bash
-python orchestrator.py --company RELIANCE
-# Trains 5-fold ensemble, evaluates on test set, saves to models/
-```
+### 4. Run the Backend
 
-### 3. Start API server
 ```bash
 python app.py
-# Starts at http://localhost:5000
 ```
 
-### 4. Open frontend
+The backend is expected to run locally at:
+
+```text
+http://127.0.0.1:5000
+```
+
+### 5. Run the Frontend
+
+Open `frontend/index.html` in a browser, or serve the frontend using a local web server.
+
+For example, from the project root:
+
 ```bash
-# Open frontend/index.html in browser, OR:
-cd frontend && python -m http.server 8080
+python -m http.server 8080
 ```
 
----
+Then open:
 
-## File Structure
-
-```
-backend/
-├── config.py          ← All hyperparameters, paths, NIFTY50 tickers
-├── data_pipeline.py   ← Real-time price fetch + 45+ feature engineering + datasets
-├── bert_sentiment.py  ← FinBERT loader, news scraping, 6-dim sentiment vector
-├── model.py           ← TCN + BiLSTM + Attention model, Focal Loss
-├── trainer.py         ← 5-fold walk-forward training, OneCycleLR
-├── evaluator.py       ← Test-set evaluation: accuracy, F1, confusion matrix, MAPE
-├── predictor.py       ← Ensemble inference anchored to real-time price
-├── orchestrator.py    ← CLI pipeline runner (train + eval + save)
-├── app.py             ← Flask REST API
-└── requirements.txt
-frontend/
-└── index.html         ← Full dashboard UI
+```text
+http://localhost:8080/frontend/
 ```
 
----
-
-## API Endpoints
-
-| Method | Path                         | Description                    |
-|--------|------------------------------|--------------------------------|
-| GET    | /api/stocks                  | List NIFTY 50 tickers          |
-| GET    | /api/realtime?company=TCS    | Live price + OHLC metadata     |
-| POST   | /api/predict  body:{company} | Full AI prediction payload     |
-| GET    | /api/history?company=TCS     | OHLCV history for charts       |
-| GET    | /api/eval?company=TCS        | Stored evaluation metrics      |
-| GET    | /api/status?company=TCS      | Model training status          |
+*Depending on the frontend configuration, opening the HTML file directly or using a local server may be the appropriate option.*
 
 ---
 
-## Notes
-- First prediction triggers training (5–15 min on CPU, 2–3 min on GPU)
-- Models cached in `backend/models/` — subsequent predictions instant
-- Evaluation reports saved in `backend/reports/{COMPANY}_eval.json`
-- Frontend works in demo mode if backend is offline
-- **Not financial advice** — for educational/research purposes only
+## 🧪 Testing & Pipeline Utilities
+
+The repository includes pipeline-related testing and preflight utilities:
+
+- `test_pipeline.py` — pipeline testing utility
+- `preflight.py` — preflight checks
+- `main.py` — project entry point / pipeline utility
+- `orchestrator.py` — ML workflow orchestration
+
+These components support development, testing, and execution of the project's data and prediction workflow.
 
 ---
 
-## 📸 Screenshots
+## 🔮 Future Development
 
-### 🏠 Home Page
-![Home](Screenshots/home.png)
+Potential areas for further development include:
 
-### 🏢 Company Selection
-![Company](Screenshots/company.png)
+- Broader model benchmarking
+- More comprehensive walk-forward evaluation
+- Stronger baseline comparisons
+- Additional explainability tools
+- Improved sentiment data coverage
+- Additional technical and fundamental signals
+- Portfolio-level analysis
+- Risk and volatility analysis
+- Expanded stock coverage
+- Cloud deployment and production monitoring
+- Improved dashboard interaction and visual analytics
 
-### 📊 Prediction Output
-![Prediction](Screenshots/prediction.png)
+---
 
-### 📈 Charts & Trends
-![Chart](Screenshots/chart.png)
+## ⚠️ Limitations
 
-### 🤖 Sentiment Analysis
-![Sentiment](Screenshots/Sentiment.png)
+- Stock market movements are influenced by unpredictable events and external factors.
+- Historical performance does not guarantee future results.
+- Prediction performance may vary by company and forecast horizon.
+- Sentiment data can be noisy, incomplete, or delayed.
+- The evaluation results currently shown are specific to RELIANCE and the evaluated historical period.
+- This is an experimental project and is not a production-grade investment system.
 
-### ✅ Working Demo
-![Working](Screenshots/working.png)
+---
+
+## 👨‍💻 Author
+
+**Rishi Parmani**
+
+B.Tech — Computer Science and Engineering (Data Science)
+
+- GitHub: [@RishiParmani](https://github.com/RishiParmani)
+
+---
+
+## ⚖️ Disclaimer
+
+StockSense is an educational and research project.
+
+Nothing generated by StockSense should be interpreted as financial advice, investment recommendations, or a guarantee of future market performance. Always conduct independent research and consult a qualified financial professional before making financial decisions.

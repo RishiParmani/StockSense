@@ -1,234 +1,322 @@
-"""
-app.py — Flask REST API Server
-
-Endpoints:
-  GET  /                      → serve frontend
-  GET  /api/stocks            → list of NIFTY 50 companies
-  GET  /api/realtime?company=TCS
-  POST /api/predict
-  GET  /api/history?company=TCS&period=6mo
-  GET  /api/eval?company=TCS
-  GET  /api/status?company=TCS
-"""
-
-import os
-import json
-import traceback
-from datetime import datetime
 
 from flask import Flask, request, jsonify, send_from_directory
+from services.inference import get_predictions
+from services.evaluation import evaluate_company
 from flask_cors import CORS
-
 import yfinance as yf
-
-from config import NIFTY50_TICKERS, MODEL_DIR
-from data_pipeline import get_realtime_price
-import torch
-
-# FORCE all models to load on CPU
-torch.set_default_tensor_type(torch.FloatTensor)
-
-# Monkey patch torch.load to always use CPU
-_original_load = torch.load
-
-def cpu_load(*args, **kwargs):
-    kwargs['map_location'] = torch.device('cpu')
-    return _original_load(*args, **kwargs)
-
-torch.load = cpu_load
-
-# ─────────────────────────────────────────────────────────────
-# App Init
-# ─────────────────────────────────────────────────────────────
+import os
+import logging
+import pandas as pd
 
 app = Flask(__name__)
 CORS(app)
 
-# ─────────────────────────────────────────────────────────────
-# Lazy Model Cache
-# ─────────────────────────────────────────────────────────────
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
-_model_cache = {}  # company → (models, meta)
-
-
-def _is_trained(company: str) -> bool:
-    return os.path.exists(os.path.join(MODEL_DIR, f"{company}_ensemble.pkl"))
-
-
-def _get_or_train(company: str, force: bool = False):
-    """
-    Load trained ensemble or trigger training.
-    """
-    if not force and company in _model_cache:
-        return _model_cache[company]
-
-    from orchestrator import run, is_trained
-
-    if force or not is_trained(company):
-        models, meta = run(company, retrain=force)
-    else:
-        from trainer import load_ensemble
-        models, meta = load_ensemble(company)
-
-    _model_cache[company] = (models, meta)
-    return models, meta
-
-
-# ─────────────────────────────────────────────────────────────
-# API ROUTES
-# ─────────────────────────────────────────────────────────────
-
-@app.route("/api/stocks", methods=["GET"])
-def get_stocks():
-    return jsonify({"stocks": sorted(NIFTY50_TICKERS.keys())})
-
-
-@app.route("/api/status", methods=["GET"])
-def get_status():
-    company = request.args.get("company", "").upper()
-
-    if company not in NIFTY50_TICKERS:
-        return jsonify({"error": "Unknown stock"}), 400
-
-    trained = _is_trained(company)
-
-    report_path = os.path.join(
-        os.path.dirname(__file__),
-        "reports",
-        f"{company}_eval.json"
-    )
-
-    metrics = {}
-    if os.path.exists(report_path):
-        with open(report_path) as f:
-            metrics = json.load(f).get("horizons", {})
-
-    return jsonify({
-        "company": company,
-        "trained": trained,
-        "in_cache": company in _model_cache,
-        "metrics": metrics,
-    })
-
-
-@app.route("/api/realtime", methods=["GET"])
-def get_realtime():
-    company = request.args.get("company", "").upper()
-
-    if company not in NIFTY50_TICKERS:
-        return jsonify({"error": "Unknown stock"}), 400
-
-    try:
-        ticker = NIFTY50_TICKERS[company]
-        rt = get_realtime_price(ticker)
-
-        rt["company"] = company
-        rt["ticker"] = ticker
-        rt["fetched_at"] = datetime.now().isoformat()
-
-        return jsonify(rt)
-
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/predict", methods=["POST"])
-def predict():
-    data = request.json or {}
-    company = data.get("company", "").upper()
-    retrain = bool(data.get("retrain", False))
-
-    if not company:
-        return jsonify({"error": "company is required"}), 400
-
-    if company not in NIFTY50_TICKERS:
-        return jsonify({"error": f"Unknown stock: {company}"}), 400
-
-    try:
-        # Ensure model is trained
-        _get_or_train(company, force=retrain)
-
-        # Run prediction
-        from predictor import predict as _predict
-        result = _predict(company)
-
-        return jsonify(result)
-
-    except Exception as e:
-        traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/history", methods=["GET"])
-def get_history():
-    company = request.args.get("company", "").upper()
-    period = request.args.get("period", "6mo")
-
-    if company not in NIFTY50_TICKERS:
-        return jsonify({"error": "Unknown stock"}), 400
-
-    try:
-        ticker = NIFTY50_TICKERS[company]
-        df = yf.Ticker(ticker).history(period=period)[
-            ["Open", "High", "Low", "Close", "Volume"]
-        ]
-
-        df.index = df.index.strftime("%Y-%m-%d")
-
-        return jsonify({
-            "company": company,
-            "ticker": ticker,
-            "period": period,
-            "history": df.to_dict(orient="index"),
-        })
-
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-
-@app.route("/api/eval", methods=["GET"])
-def get_eval():
-    company = request.args.get("company", "").upper()
-
-    report_path = os.path.join(
-        os.path.dirname(__file__),
-        "reports",
-        f"{company}_eval.json"
-    )
-
-    if not os.path.exists(report_path):
-        return jsonify({
-            "error": "No evaluation report found. Train the model first."
-        }), 404
-
-    with open(report_path) as f:
-        return jsonify(json.load(f))
-
-
-# ─────────────────────────────────────────────────────────────
-# SERVE FRONTEND
-# ─────────────────────────────────────────────────────────────
-
-FRONTEND_DIR = os.path.join(
-    os.path.dirname(__file__),
-    "../frontend"
+FRONTEND_PATH = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "frontend")
 )
+
+SUPPORTED_STOCKS = {
+    "RELIANCE", "TCS", "INFY", "HDFCBANK",
+    "ICICIBANK", "SBIN", "ITC", "LT",
+    "TATAMOTORS", "BHARTIARTL", "AXISBANK",
+    "KOTAKBANK", "HINDUNILVR", "BAJFINANCE",
+    "MARUTI", "SUNPHARMA", "WIPRO", "ONGC",
+    "NTPC", "POWERGRID"
+}
+
+
+def validate_company(company):
+    if not company:
+        return None
+
+    company = str(company).strip().upper()
+    return company if company in SUPPORTED_STOCKS else None
+
+
+def get_yahoo_ticker(company):
+    return f"{company}.NS"
+
 
 @app.route("/")
 def serve_frontend():
-    return send_from_directory(FRONTEND_DIR, "index.html")
+    if not os.path.exists(os.path.join(FRONTEND_PATH, "index.html")):
+        return jsonify({"error": "Frontend index.html not found"}), 404
+
+    return send_from_directory(FRONTEND_PATH, "index.html")
 
 
-# ─────────────────────────────────────────────────────────────
-# START SERVER
-# ─────────────────────────────────────────────────────────────
+# =========================
+# REALTIME PRICE
+# =========================
+
+def get_realtime_price(company):
+    company = validate_company(company)
+
+    if not company:
+        return None
+
+    try:
+        ticker_symbol = get_yahoo_ticker(company)
+        stock = yf.Ticker(ticker_symbol)
+
+        intraday = stock.history(period="1d", interval="1m")
+
+        if intraday.empty:
+            intraday = stock.history(period="5d", interval="5m")
+
+        if intraday.empty:
+            return None
+
+        latest = intraday.iloc[-1]
+        price = float(latest["Close"])
+
+        if price <= 0:
+            return None
+
+        day_high = float(intraday["High"].max())
+        day_low = float(intraday["Low"].min())
+        volume = int(intraday["Volume"].sum())
+
+        daily = stock.history(period="5d", interval="1d")
+
+        if len(daily) >= 2:
+            prev_close = float(daily["Close"].iloc[-2])
+        elif len(daily) == 1:
+            prev_close = float(daily["Close"].iloc[-1])
+        else:
+            prev_close = price
+
+        yearly = stock.history(period="1y", interval="1d")
+
+        if not yearly.empty:
+            week52_high = float(yearly["High"].max())
+            week52_low = float(yearly["Low"].min())
+        else:
+            week52_high = price
+            week52_low = price
+
+        change = price - prev_close
+        pct_change = (change / prev_close * 100) if prev_close else 0
+
+        return {
+            "company": company,
+            "ticker": ticker_symbol,
+            "price": round(price, 2),
+            "change": round(change, 2),
+            "change_pct": round(pct_change, 2),
+            "day_high": round(day_high, 2),
+            "day_low": round(day_low, 2),
+            "volume": volume,
+            "prev_close": round(prev_close, 2),
+            "week52_high": round(week52_high, 2),
+            "week52_low": round(week52_low, 2),
+        }
+
+    except Exception:
+        logger.exception("Realtime price error for %s", company)
+        return None
+
+
+@app.route("/api/realtime", methods=["GET"])
+def realtime():
+    company = validate_company(request.args.get("company"))
+
+    if not company:
+        return jsonify({
+            "success": False,
+            "error": "Invalid or unsupported company"
+        }), 400
+
+    data = get_realtime_price(company)
+
+    if not data:
+        return jsonify({
+            "success": False,
+            "error": "Realtime market data unavailable"
+        }), 503
+
+    return jsonify({"success": True, "data": data})
+
+
+@app.route("/api/stocks", methods=["GET"])
+def stocks():
+    return jsonify({"stocks": sorted(SUPPORTED_STOCKS)})
+
+
+# =========================
+# HISTORY API
+# =========================
+
+@app.route("/api/history", methods=["GET"])
+def history():
+    company = validate_company(request.args.get("company"))
+
+    if not company:
+        return jsonify({
+            "success": False,
+            "error": "Invalid or unsupported company",
+            "history": {}
+        }), 400
+
+    period = request.args.get("period", "3mo")
+    allowed_periods = {"1mo", "3mo", "6mo", "1y"}
+    if period not in allowed_periods:
+        period = "3mo"
+
+    try:
+        df = yf.download(
+            get_yahoo_ticker(company),
+            period=period,
+            interval="1d",
+            auto_adjust=False,
+            progress=False,
+        )
+
+        if df.empty:
+            return jsonify({
+                "success": False,
+                "history": {}
+            }), 503
+
+        if isinstance(df.columns, pd.MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+
+        df = df.reset_index()
+        history_data = {}
+
+        for _, row in df.iterrows():
+            date_string = str(row["Date"])[:10]
+            close_value = row["Close"]
+
+            if pd.isna(close_value):
+                continue
+
+            history_data[date_string] = {
+                "Close": round(float(close_value), 2)
+            }
+
+        return jsonify({
+            "success": True,
+            "company": company,
+            "history": history_data
+        })
+
+    except Exception:
+        logger.exception("History error for %s", company)
+        return jsonify({
+            "success": False,
+            "history": {},
+            "error": "Unable to fetch historical data"
+        }), 500
+
+
+# =========================
+# EVALUATION API
+# =========================
+
+@app.route("/api/evaluate", methods=["GET"])
+def evaluate():
+    company = validate_company(request.args.get("company"))
+
+    if not company:
+        return jsonify({
+            "success": False,
+            "error": "Invalid or unsupported company"
+        }), 400
+
+    try:
+        metrics = evaluate_company(company)
+
+        return jsonify({
+            "success": True,
+            "company": company,
+            "eval_metrics": metrics
+        })
+
+    except Exception as e:
+        logger.exception("Evaluation failed for %s", company)
+
+        return jsonify({
+            "success": False,
+            "company": company,
+            "error": str(e)
+        }), 500
+
+
+# =========================
+# PREDICTION API
+# =========================
+
+@app.route("/api/predict", methods=["POST"])
+def predict():
+    try:
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+            return jsonify({
+                "success": False,
+                "error": "Invalid JSON request"
+            }), 400
+
+        company = validate_company(data.get("company"))
+
+        if not company:
+            return jsonify({
+                "success": False,
+                "error": "Invalid or unsupported company"
+            }), 400
+
+        live_data = get_realtime_price(company)
+
+        if not live_data:
+            return jsonify({
+                "success": False,
+                "error": "Realtime market data unavailable"
+            }), 503
+
+        predictions = get_predictions(company)
+
+        if not isinstance(predictions, dict) or not predictions:
+            return jsonify({
+                "success": False,
+                "error": "ML model returned invalid predictions"
+            }), 500
+
+        # Real historical held-out evaluation.
+        metrics = evaluate_company(company)
+
+        return jsonify({
+            "success": True,
+            "company": company,
+            "ticker": get_yahoo_ticker(company),
+            "realtime": live_data,
+            "predictions": predictions,
+            "eval_metrics": metrics
+        }), 200
+
+    except Exception as e:
+        logger.exception("Prediction API error")
+
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 500
+
+
+@app.route("/api/health", methods=["GET"])
+def health():
+    return jsonify({
+        "status": "healthy",
+        "service": "StockSense API"
+    })
+
 
 if __name__ == "__main__":
-    print("🚀 StockSense AI Stock Engine starting on http://localhost:5000")
     app.run(
-        debug=False,
         host="0.0.0.0",
         port=5000,
-        threaded=True
+        debug=False
     )
-

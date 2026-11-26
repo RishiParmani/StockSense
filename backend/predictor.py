@@ -1,13 +1,4 @@
-"""
-predictor.py — Inference Engine (Ensemble Prediction + Real-Time Prices)
 
-Pipeline:
-  1. Load trained ensemble from disk (or trigger training via orchestrator.py)
-  2. Fetch latest real-time price + recalculate technical indicators
-  3. Fetch fresh FinBERT sentiment vector
-  4. Run weighted ensemble forward pass
-  5. Return predictions with confidence scores for 1d / 10d / 30d
-"""
 
 import os
 import pickle
@@ -16,10 +7,10 @@ import torch
 from datetime import datetime
 
 from config import DEVICE, NIFTY50_TICKERS, ENSEMBLE_WEIGHTS, SEQ_LEN
-from data_pipeline import fetch_and_engineer, get_realtime_price
-from bert_sentiment import compute_sentiment_vector
-from model import HybridStockModel
-from trainer import load_ensemble
+from backend.ml.data_pipeline import fetch_and_engineer, get_realtime_price
+from backend.ml.bert_sentiment import compute_sentiment_vector
+from backend.ml.model import HybridStockModel
+from backend.ml.trainer import load_ensemble
 
 HORIZONS     = [1, 5, 10, 30]
 HORIZON_IDX  = {1: 0, 5: 1, 10: 2, 30: 3}

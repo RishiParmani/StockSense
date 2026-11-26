@@ -117,8 +117,9 @@ select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(94,196,176,0.1
 .price-chg.up{color:var(--up)}.price-chg.dn{color:var(--down)}
 
 /* PRED CARDS */
-.pred-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:28px}
-@media(max-width:760px){.pred-cards{grid-template-columns:1fr}}
+.pred-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:28px}
+@media(max-width:1000px){.pred-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.pred-cards{grid-template-columns:1fr}}
 .pred-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:26px;position:relative;overflow:hidden;transition:transform .2s,border-color .3s}
 .pred-card:hover{transform:translateY(-3px)}
 .pred-card.up{border-color:rgba(74,222,128,0.18)}.pred-card.down{border-color:rgba(248,113,113,0.18)}.pred-card.neutral{border-color:rgba(148,163,184,0.18)}
@@ -141,6 +142,11 @@ select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(94,196,176,0.1
 .cbar{height:100%;border-radius:2px;width:0;transition:width 1s ease}
 .cbar.up-c{background:var(--up)}.cbar.dn-c{background:var(--down)}.cbar.nt-c{background:var(--neutral)}
 .cval{width:34px;text-align:right;color:var(--muted)}
+
+
+/* MODEL DISAGREEMENT NOTICE */
+.model-disagreement{margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(245,200,66,.22);background:rgba(245,200,66,.06);color:rgba(245,200,66,.85);font-size:11px;line-height:1.5}
+.model-disagreement strong{display:block;margin-bottom:3px;color:var(--accent2)}
 
 /* ACCURACY BADGE */
 .acc-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
@@ -242,17 +248,18 @@ footer span{color:var(--accent)}
   <div class="wrap">
     <div class="eyebrow">Hybrid AI Stock Intelligence</div>
     <h1>NIFTY 50 Predictions<br></h1>
-    <p>TCN + BiLSTM + FinBERT ensemble. Real-time NSE prices. 5-fold walk-forward cross-validation. Focal loss for class balance.</p>
+    <p>Multi-horizon stock forecasts using historical market data and a hybrid neural-network architecture. Live market data availability depends on the backend.</p>
     <div class="model-chips">
-      <div class="chip hi">TCN Front-End</div>
+      <div class="chip">Technical Features</div>
       <div class="chip hi">4-Layer BiLSTM</div>
       <div class="chip hi">8-Head Attention</div>
-      <div class="chip hi">FinBERT Sentiment</div>
+      <div class="chip">FinBERT Sentiment</div>
       <div class="chip">5-Fold Ensemble</div>
-      <div class="chip">Focal Loss</div>
-      <div class="chip">45+ Features</div>
-      <div class="chip">5yr Training Data</div>
+      <div class="chip">Multi-Horizon Forecasts</div>
+      <div class="chip">Technical Indicators</div>
+      <div class="chip">Historical Market Data</div>
     </div>
+    <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:8px">SAMPLE TICKER — ILLUSTRATIVE VALUES, NOT LIVE QUOTES</div>
     <div class="ticker-wrap">
       <div class="ticker-track" id="tickerTrack"></div>
     </div>
@@ -270,7 +277,7 @@ footer span{color:var(--accent)}
             <option value="">— Choose a stock —</option>
           </select>
         </div>
-        <button class="predict-btn" id="predictBtn" onclick="runPrediction()">Run AI Prediction</button>
+        <button class="predict-btn" id="predictBtn" >Run AI Prediction</button>
       </div>
     </div>
   </div>
@@ -282,13 +289,13 @@ footer span{color:var(--accent)}
     <div class="spinner"></div>
     <p style="margin-bottom:20px;color:var(--muted);font-size:13px">AI pipeline running…</p>
     <div class="load-steps" id="loadSteps">
-      <div class="lstep" id="s1">📡 Fetching real-time NSE price data</div>
-      <div class="lstep" id="s2">⚙️  Engineering 45+ technical indicators</div>
-      <div class="lstep" id="s3">📰 Scraping news headlines (Yahoo, Google)</div>
-      <div class="lstep" id="s4">🤖 Running FinBERT sentiment analysis</div>
-      <div class="lstep" id="s5">🧠 Training 5-fold BiLSTM ensemble</div>
-      <div class="lstep" id="s6">📊 Evaluating on held-out test set</div>
-      <div class="lstep" id="s7">🎯 Generating multi-horizon forecasts</div>
+      <div class="lstep" id="s1">📡 Requesting stock data</div>
+      <div class="lstep" id="s2">⚙️ Preparing features</div>
+      <div class="lstep" id="s3">📰 Preparing sentiment inputs</div>
+      <div class="lstep" id="s4">🤖 Processing sentiment features</div>
+      <div class="lstep" id="s5">🧠 Loading / running prediction model</div>
+      <div class="lstep" id="s6">📊 Loading model evaluation metrics</div>
+      <div class="lstep" id="s7">🎯 Generating forecast outputs</div>
     </div>
   </div>
 
@@ -392,8 +399,8 @@ footer span{color:var(--accent)}
       <div class="step">
         <div class="step-n">04 — MODEL</div>
         <div class="step-ico">🧠</div>
-        <div class="step-t">TCN → BiLSTM → Attention → Fusion</div>
-        <div class="step-d">Dilated TCN extracts local patterns → 4-layer BiLSTM captures long-range dependencies → 8-head self-attention → Fusion with sentiment → 4 per-horizon heads.</div>
+        <div class="step-t">BiLSTM → Attention → Fusion</div>
+        <div class="step-d">The current model combines recurrent sequence learning, attention, and feature branches to produce multi-horizon outputs. Architecture details should match the implemented model.</div>
       </div>
     </div>
   </div>
@@ -404,28 +411,56 @@ footer span{color:var(--accent)}
 
 <footer>
   <div class="wrap">
-    <p>StockSense — <span>TCN + BiLSTM + FinBERT</span> · 5-Fold Ensemble · Real-Time NSE Data</p>
+    <p>StockSense — <span>Hybrid Stock Forecasting</span> · Multi-Horizon Predictions · Market Data</p>
     <p style="margin-top:7px;font-size:11px">Start backend: <span>python app.py</span> → http://localhost:5000</p>
   </div>
 </footer>
 
 <script>
+function pctChange(pred, current) {
+  return ((pred - current) / current * 100).toFixed(2);
+}
 const API = "http://127.0.0.1:5000/api";
-const STOCKS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","HINDUNILVR","ITC","SBIN","BHARTIARTL","KOTAKBANK","LT","AXISBANK","ASIANPAINT","MARUTI","WIPRO","ULTRACEMCO","NESTLEIND","SUNPHARMA","TITAN","BAJFINANCE","ONGC","NTPC","POWERGRID","M&M","TECHM","HCLTECH","BAJAJFINSV","DRREDDY","CIPLA","EICHERMOT","COALINDIA","ADANIPORTS","TATASTEEL","JSWSTEEL","BPCL","INDUSINDBK","GRASIM","HEROMOTOCO","DIVISLAB","BRITANNIA","APOLLOHOSP","TATACONSUM","HINDALCO","UPL","SBILIFE","HDFCLIFE","BAJAJ-AUTO","TATAMOTOR","ADANIENT","LTIM"];
+const STOCKS = ["RELIANCE","TCS","HDFCBANK","INFY","ICICIBANK","HINDUNILVR","ITC","SBIN","BHARTIARTL","KOTAKBANK","LT","AXISBANK","ASIANPAINT","MARUTI","WIPRO","ULTRACEMCO","NESTLEIND","SUNPHARMA","TITAN","BAJFINANCE","ONGC","NTPC","POWERGRID","M&M","TECHM","HCLTECH","BAJAJFINSV","DRREDDY","CIPLA","EICHERMOT","COALINDIA","ADANIPORTS","TATASTEEL","JSWSTEEL","BPCL","INDUSINDBK","GRASIM","HEROMOTOCO","DIVISLAB","BRITANNIA","APOLLOHOSP","TATACONSUM","HINDALCO","UPL","SBILIFE","HDFCLIFE","BAJAJ-AUTO","TATAMOTORS","ADANIENT","LTIM"];
 const SAMPLE = {RELIANCE:{p:2950,c:1.2},TCS:{p:3820,c:-0.5},HDFCBANK:{p:1680,c:0.8},INFY:{p:1580,c:-1.1},ICICIBANK:{p:1120,c:1.4},SBIN:{p:810,c:2.1},BAJFINANCE:{p:6900,c:0.3},MARUTI:{p:12400,c:-0.7},WIPRO:{p:480,c:-0.9},LT:{p:3600,c:1.6},KOTAKBANK:{p:1820,c:-0.4},AXISBANK:{p:1145,c:0.9}};
 
 let chart = null, currentCompany = '', currentPeriod = '1mo', cachedResult = null;
 
 /* Init */
 window.addEventListener('DOMContentLoaded', () => {
+
   const sel = document.getElementById('stockSelect');
-  STOCKS.forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; sel.appendChild(o); });
+
+  // Default options
+  STOCKS.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s;
+    o.textContent = s;
+    sel.appendChild(o);
+  });
+
+  // ✅ BUTTON WORKING
+  document.getElementById("predictBtn").addEventListener("click", runPrediction);
+
   buildTicker();
-  // Try to load stocks from backend
-  fetch(`${API}/stocks`).then(r=>r.json()).then(d => {
-    sel.innerHTML = '<option value="">— Choose a stock —</option>';
-    (d.stocks || STOCKS).forEach(s => { const o = document.createElement('option'); o.value=s; o.textContent=s; sel.appendChild(o); });
-  }).catch(()=>{});
+
+  // ✅ SAFE FETCH (FIXED PROPERLY)
+  fetch(`${API}/stocks`)
+    .then(r => r.json())
+    .then(d => {
+      sel.innerHTML = '<option value="">Choose a stock</option>';
+
+      (d.stocks || STOCKS).forEach(s => {
+        const o = document.createElement('option');
+        o.value = s;
+        o.textContent = s;
+        sel.appendChild(o);   // 🔥 THIS WAS MISSING
+      });
+    })
+    .catch(err => {
+      console.log("Stock API failed:", err);
+    });
+
 });
 
 function buildTicker() {
@@ -434,23 +469,35 @@ function buildTicker() {
   ).join('');
   const t = document.getElementById('tickerTrack');
   t.innerHTML = items + items;
+  t.setAttribute("aria-label", "Illustrative sample ticker values; not live market quotes");
 }
 
 /* ── Prediction ── */
+
 async function runPrediction() {
+  console.log("🔥 BUTTON CLICKED", new Date());
+  
   const company = document.getElementById('stockSelect').value;
   if (!company) { showErr('Please select a stock first.'); return; }
+
   currentCompany = company;
+
+  fetchRealtimeOnly(company);
+
   hideErr();
   showLoading();
   document.getElementById('results').classList.remove('visible');
 
-  // Animate loading steps
+  // Animate loading steps (KEEP SAME)
   const steps = ['s1','s2','s3','s4','s5','s6','s7'];
-  const delays = [200,900,1800,3000,4500,7000,9000];
+  const delays = [200,700,1200,1700,2200,2700,3200];
   steps.forEach((id,i) => {
     setTimeout(() => {
-      steps.slice(0,i).forEach(p => { const el=document.getElementById(p); el.classList.remove('active'); el.classList.add('done'); });
+      steps.slice(0,i).forEach(p => {
+        const el=document.getElementById(p);
+        el.classList.remove('active');
+        el.classList.add('done');
+      });
       document.getElementById(id).classList.add('active');
     }, delays[i]);
   });
@@ -461,42 +508,45 @@ async function runPrediction() {
       headers:{'Content-Type':'application/json'},
       body: JSON.stringify({company})
     });
-    if (!r.ok) throw new Error((await r.json()).error || r.statusText);
+
+    if (!r.ok) throw new Error("Backend error");
+
     const data = await r.json();
+
+    const current = data.realtime?.price || 0;
+
+    // 🔥 CRITICAL FIX (THIS WAS MISSING)
+    Object.values(data.predictions || {}).forEach(p => {
+
+      // fix zero / bad values
+      if (!p.predicted_price || p.predicted_price === 0) {
+        p.predicted_price = current;
+      }
+
+      // calculate % change
+      p.change_pct = ((p.predicted_price - current) / current) * 100;
+      if (current > 0) {
+
+        p.change_pct = ((p.predicted_price - current) / current) * 100;
+    } else {
+        p.change_pct = 0;
+    }
+
+      // Keep the model's trend classification and confidence intact.
+      // Price change is displayed separately from the trend classifier.
+
+    });
+
     hideLoading();
+
     cachedResult = data;
     renderResults(data);
-  } catch(e) {
-    console.warn('Backend offline, using demo data:', e.message);
-    const demo = makeDemo(company);
-    cachedResult = demo;
-    setTimeout(() => { hideLoading(); renderResults(demo); }, 10500);
-  }
-}
 
-function makeDemo(company) {
-  const base = (SAMPLE[company]||{p:1500}).p;
-  const sent = (Math.random()*1.4-0.5);
-  const dir  = (Math.random()-0.48)*0.03;
-  const p1   = base*(1+dir);
-  const p10  = base*(1+dir*4+(Math.random()-.5)*.04);
-  const p30  = base*(1+dir*9+(Math.random()-.5)*.08);
-  const mkP  = (price,h) => {
-    const ch  = ((price-base)/base)*100;
-    const key = ch>0.4?'up':ch<-0.4?'down':'neutral';
-    const up  = key==='up'?55+Math.random()*28:Math.random()*18;
-    const dn  = key==='down'?52+Math.random()*28:Math.random()*18;
-    return {horizon_days:h,predicted_price:Math.round(price*100)/100,current_price:base,change_pct:Math.round(ch*100)/100,trend_key:key,trend:key==='up'?'UP ↑':key==='down'?'DOWN ↓':'NEUTRAL →',confidence:{up:Math.round(up*10)/10,down:Math.round(dn*10)/10,neutral:Math.round(Math.max(0,100-up-dn)*10)/10}};
-  };
-  return {
-    company, ticker:company+'.NS',
-    realtime:{price:base,prev_close:base*(1-(SAMPLE[company]?.c||0)/100),change_pct:SAMPLE[company]?.c||0.5,day_high:base*1.012,day_low:base*0.988,volume:3200000,week52_high:base*1.32,week52_low:base*0.71},
-    sentiment:{score:Math.round(sent*1000)/1000,positive:Math.round(Math.max(0,.3+sent*.3)*1000)/1000,negative:Math.round(Math.max(0,.2-sent*.2)*1000)/1000,uncertainty:.3,news_volume:.65,momentum:Math.round((Math.random()-.5)*.2*1000)/1000},
-    predictions:{1:mkP(p1,1),10:mkP(p10,10),30:mkP(p30,30)},
-    eval_metrics:{'1d':{classification:{accuracy:.87,f1_weighted:.85},regression:{mape_pct:1.8}},'10d':{classification:{accuracy:.81,f1_weighted:.79},regression:{mape_pct:3.2}},'30d':{classification:{accuracy:.76,f1_weighted:.74},regression:{mape_pct:5.8}}},
-    model_meta:{n_folds:5,trained_at:new Date().toISOString(),data_period:'5y'},
-    _demo:true, timestamp:new Date().toISOString()
-  };
+  } catch(e) {
+    console.error("REAL ERROR:", e);
+    hideLoading();
+    showErr("Prediction request failed. Check that the backend is running and review its terminal for the error.");
+  }
 }
 
 /* ── Render ── */
@@ -505,7 +555,7 @@ function renderResults(data) {
 
   // Header
   document.getElementById('rIcon').textContent = data.company.slice(0,2);
-  document.getElementById('rName').textContent = data.company + (data._demo?' (Demo)':'');
+  document.getElementById('rName').textContent = data.company;
   document.getElementById('rTicker').textContent = data.ticker + ' · NSE';
   document.getElementById('rPrice').textContent = '₹'+(rt.price||0).toLocaleString('en-IN');
   const ch = rt.change_pct||0;
@@ -523,39 +573,60 @@ function renderResults(data) {
     {k:'Volume', v:(rt.volume||0)>=1e6?((rt.volume/1e6).toFixed(1)+'M'):(rt.volume||0).toLocaleString(), cls:''},
   ].map(x=>`<div class="rt-item"><div class="rt-key">${x.k}</div><div class="rt-val ${x.cls}">${x.v||'—'}</div></div>`).join('');
 
-  // Accuracy row
-  const em = data.eval_metrics||{};
-  const horizonKeys = ['1d','5d','10d','30d'];
-  const hrMap = {'1d':'1-Day','5d':'5-Day','10d':'10-Day','30d':'30-Day'};
+  // Accuracy row — real held-out evaluation metrics from the backend.
+  // The backend returns accuracy as a 0–1 fraction and MAPE as a percentage.
+  const em = data.eval_metrics || {};
+  const horizonKeys = ['1d', '5d', '10d', '30d'];
+  const hrMap = {'1d':'1-Day', '5d':'5-Day', '10d':'10-Day', '30d':'30-Day'};
+  const formatAccuracy = value =>
+    Number.isFinite(Number(value)) && value !== null && value !== undefined
+      ? (Number(value) * 100).toFixed(1) + '%'
+      : 'N/A';
+  const formatMape = value =>
+    Number.isFinite(Number(value)) && value !== null && value !== undefined
+      ? Number(value).toFixed(1) + '%'
+      : 'N/A';
+
   document.getElementById('accRow').innerHTML = horizonKeys.map(k => {
-    const h = em[k]||{};
+    const h = em[k] || {};
     const acc = h.classification?.accuracy;
     const mape = h.regression?.mape_pct;
     return `<div class="acc-card">
       <div class="acc-label">${hrMap[k]} Accuracy</div>
-      <div class="acc-val">${acc ? (acc*100).toFixed(1)+'%' : '—'}</div>
-      <div class="acc-sub">MAPE ${mape ? mape.toFixed(1)+'%' : '—'}</div>
+      <div class="acc-val">${formatAccuracy(acc)}</div>
+      <div class="acc-sub">MAPE ${formatMape(mape)}</div>
     </div>`;
   }).join('');
+  
 
   // Pred cards
   const pc = document.getElementById('predCards');
   pc.innerHTML = '';
   Object.values(data.predictions||{}).forEach((p,i) => {
+    const rawConfidence = p.confidence || {};
+      const c = { up: Number(rawConfidence.up ?? rawConfidence.Up ?? 33), down: Number(rawConfidence.down ?? rawConfidence.Down ?? 33), neutral: Number(rawConfidence.neutral ?? rawConfidence.Neutral ?? 34) };
+
+    const total = Math.max(1e-6, c.up + c.down + c.neutral);
+
+    c.up = (c.up / total) * 100;
+    c.down = (c.down / total) * 100;
+    c.neutral = (c.neutral / total) * 100;
     const cls = p.trend_key;
     const ico = cls==='up'?'▲':cls==='down'?'▼':'◆';
+    const price = Number(p.predicted_price) || 0;
     const d = document.createElement('div');
     d.className = `pred-card ${cls} fa${i+1}`;
     d.innerHTML = `
       <div class="pred-horizon">📅 ${p.horizon_days}-Day Forecast</div>
-      <div class="pred-price">₹${p.predicted_price.toLocaleString('en-IN')}</div>
+      <div class="pred-price">₹${price.toLocaleString('en-IN')}</div>
       <div class="pred-change ${cls}">${ico} ${p.change_pct>=0?'+':''}${p.change_pct}% from today</div>
       <div class="trend-pill ${cls}">${ico} ${p.trend}</div>
       <div class="conf-bars">
-        ${cbar('UP',p.confidence.up,'up-c')}
-        ${cbar('DOWN',p.confidence.down,'dn-c')}
-        ${cbar('NEUTRAL',p.confidence.neutral,'nt-c')}
-      </div>`;
+        ${cbar('UP',c.up,'up-c')}
+        ${cbar('DOWN',c.down,'dn-c')}
+        ${cbar('NEUTRAL',c.neutral,'nt-c')}
+      </div>
+      ${((p.change_pct > 0 && cls === 'down') || (p.change_pct < 0 && cls === 'up')) ? `<div class="model-disagreement"><strong>⚠ Price forecast and trend signal disagree</strong>The predicted price change and trend classifier are separate model outputs. Review both signals rather than treating either as a certainty.</div>` : ''}`;
     pc.appendChild(d);
   });
   // Animate bars
@@ -591,14 +662,18 @@ function renderResults(data) {
 
   document.getElementById('results').classList.add('visible');
   loadChart(data.company, currentPeriod, data);
+  fetchRealtimeOnly(data.company);
   document.getElementById('results').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 function cbar(label, val, cls) {
-  return `<div class="conf-row">
+  val = Number(val) || 0;
+ return `<div class="conf-row">
     <span class="clabel">${label}</span>
-    <div class="cbar-wrap"><div class="cbar ${cls}" data-w="${val}" style="width:0%"></div></div>
-    <span class="cval">${val}%</span>
+    <div class="cbar-wrap">
+      <div class="cbar ${cls}" data-w="${val}" style="width:0%"></div>
+    </div>
+    <span class="cval">${val.toFixed(1)}%</span>
   </div>`;
 }
 
@@ -608,7 +683,7 @@ async function loadChart(company, period, data) {
   let labels=[], prices=[];
 
   try {
-    const r = await fetch(`${API}/history?company=${company}&period=${period}`);
+    const r = await fetch(`${API}/history?company=${encodeURIComponent(company)}&period=${encodeURIComponent(period)}`);
     if (r.ok) {
       const h = await r.json();
       labels = Object.keys(h.history);
@@ -617,14 +692,10 @@ async function loadChart(company, period, data) {
   } catch {}
 
   if (!labels.length) {
-    const n = period==='1mo'?22:period==='3mo'?65:period==='6mo'?130:252;
-    const base = data?.realtime?.price || 1500;
-    for (let i=n;i>=0;i--) {
-      const d = new Date(); d.setDate(d.getDate()-i);
-      labels.push(d.toISOString().slice(0,10));
-      prices.push(base*(1+(Math.random()-.5)*0.025*(i/n)));
-    }
-    prices[prices.length-1] = data?.realtime?.price || base;
+    const chartSection = document.querySelector('.chart-section');
+    const chartWrap = chartSection?.querySelector('.chart-wrap');
+    if (chartWrap) chartWrap.innerHTML = '<div style="display:flex;height:100%;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:20px">Historical chart data unavailable. No synthetic prices are shown.</div>';
+    return;
   }
 
   const preds = Object.values(data?.predictions||{});
@@ -638,7 +709,7 @@ async function loadChart(company, period, data) {
       labels:[...labels,...futL],
       datasets:[
         {label:'Historical Price',data:[...prices,...Array(futL.length).fill(null)],borderColor:'#5ec4b0',borderWidth:2,pointRadius:0,tension:0.3,fill:{target:'origin',above:'rgba(94,196,176,0.04)'}},
-        {label:'AI Forecast',data:[...Array(labels.length-1).fill(null),prices[prices.length-1],...futP],borderColor:'#f5c842',borderWidth:2,borderDash:[6,3],pointBackgroundColor:'#f5c842',pointRadius:[...Array(labels.length).fill(0),5,5,5],tension:0.4}
+        {label:'AI Forecast',data:[...Array(labels.length-1).fill(null),prices[prices.length-1],...futP],borderColor:'#f5c842',borderWidth:2,borderDash:[6,3],pointBackgroundColor:'#f5c842',pointRadius:[...Array(labels.length).fill(0),...Array(futP.length).fill(5)],tension:0.4}
       ]
     },
     options:{
@@ -668,8 +739,37 @@ function showLoading(){document.getElementById('loadingState').classList.add('vi
 function hideLoading(){document.getElementById('loadingState').classList.remove('visible');document.getElementById('predictBtn').disabled=false;}
 function showErr(msg){const e=document.getElementById('errBox');e.textContent=msg;e.classList.add('visible');}
 function hideErr(){document.getElementById('errBox').classList.remove('visible');}
+async function fetchRealtimeOnly(company) {
+  try {
+    const res = await fetch(`${API}/realtime?company=${encodeURIComponent(company)}`);
+    const data = await res.json();
+
+    if (!data.success) return;
+
+    const rt = data.data;
+
+    document.getElementById('rPrice').textContent =
+      '₹' + rt.price.toLocaleString('en-IN');
+
+    const ch = rt.change_pct;
+    const rChg = document.getElementById('rChange');
+
+    rChg.textContent = (ch >= 0 ? '+' : '') + ch + '% today';
+    rChg.className = 'price-chg ' + (ch >= 0 ? 'up' : 'dn');
+
+  } catch (e) {
+    console.log("Realtime fetch failed");
+  }
+}
+
+// Refresh live quote every 30 seconds while a stock is selected
+setInterval(() => {
+  if (currentCompany) {
+    fetchRealtimeOnly(currentCompany);
+  }
+}, 30000);
+
 </script>
 </body>
 </html>
-
 
