@@ -9,33 +9,36 @@ Built as a hands-on machine-learning project, StockSense explores how multiple d
 
 ---
 
+
 ## 📸 Dashboard Preview
 
-> Screenshots will be added to the `Screenshots/` directory. Replace the placeholders below with the final image filenames when ready.
-
 ### Dashboard
-<!-- Replace with: ![StockSense Dashboard](Screenshots/dashboard.png) -->
+![Dashboard Overview](Screen%20shots/dashboard-overview.png)
+
 *Main dashboard overview*
 
 ### Stock Selection
-<!-- Replace with: ![Stock Selection](Screenshots/stock-selection.png) -->
+![Stock Selection](Screen%20shots/stock-selection.png)
+
 *Company selection and market overview*
 
 ### Prediction Results
-<!-- Replace with: ![Prediction Results](Screenshots/predictions.png) -->
+![Prediction Results](Screen%20shots/prediction-results.png)
+
 *Multi-horizon prediction output*
 
 ### Historical Charts
-<!-- Replace with: ![Historical Charts](Screenshots/charts.png) -->
+![Historical Charts](Screen%20shots/price-history.png)
+
 *Historical price and trend visualizations*
 
 ### Sentiment Analysis
-<!-- Replace with: ![Sentiment Analysis](Screenshots/sentiment.png) -->
+![Sentiment Analysis](Screen%20shots/model-information.png)
+
 *Financial sentiment information*
 
-### Model Evaluation
-<!-- Replace with: ![Model Evaluation](Screenshots/evaluation.png) -->
-*Historical evaluation metrics*
+### Model Architecture
+![Model Architecture](Screen%20shots/architecture.png)
 
 ---
 
